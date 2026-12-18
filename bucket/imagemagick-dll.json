@@ -14,7 +14,26 @@
         }
     },
     "innosetup": true,
-    "bin": "magick.exe",
+    "pre_install": [
+        "$magick = Join-Path $dir 'magick.exe'",
+        "if (!(Test-Path $magick)) { abort 'magick.exe not found.' }",
+        "$coder = Get-ChildItem -Path $dir -Directory -Recurse -Filter coders | Select-Object -First 1",
+        "if (!$coder) { abort 'ImageMagick coder modules directory not found.' }",
+        "$filter = Get-ChildItem -Path $dir -Directory -Recurse -Filter filters | Select-Object -First 1",
+        "$lines = @('@echo off', 'setlocal')",
+        "$lines += ('set \"MAGICK_HOME=' + $dir + '\"')",
+        "$lines += ('set \"MAGICK_CODER_MODULE_PATH=' + $coder.FullName + '\"')",
+        "if ($filter) { $lines += ('set \"MAGICK_FILTER_MODULE_PATH=' + $filter.FullName + '\"') }",
+        "$lines += '\"%~dp0magick.exe\" %*'",
+        "$lines += 'exit /b %errorlevel%'",
+        "Set-Content -LiteralPath (Join-Path $dir 'magick.cmd') -Value $lines -Encoding ASCII"
+    ],
+    "bin": [
+        [
+            "magick.cmd",
+            "magick"
+        ]
+    ],
     "checkver": {
         "github": "https://api.github.com/repos/ImageMagick/ImageMagick/releases/latest",
         "jsonpath": "$.tag_name"
